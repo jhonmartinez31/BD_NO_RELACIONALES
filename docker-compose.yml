@@ -1,0 +1,68 @@
+version: '3.9'
+
+services:
+  mongodb:
+    build:
+      context: ./mongo
+      dockerfile: Dockerfile
+    container_name: mongo_db
+    ports:
+      - '27018:27017'
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - backend
+
+  neo4j:
+    build:
+      context: ./neo4j
+      dockerfile: Dockerfile
+    container_name: neo4j_server
+    ports:
+      - '7474:7474' # HTTP
+      - '7687:7687' # Bolt
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    networks:
+      - backend
+
+  redis:
+    image: redis:alpine
+    container_name: redis_db
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    networks:
+      - backend
+    command: redis-server --appendonly yes
+
+  cassandra:
+    image: cassandra:latest
+    container_name: cassandra_db
+    ports:
+      - '9042:9042'
+    volumes:
+      - cassandra_data:/var/lib/cassandra
+    environment:
+      - CASSANDRA_CLUSTER_NAME=TestCluster
+      - CASSANDRA_DC=datacenter1
+      - CASSANDRA_ENDPOINT_SNITCH=GossipingPropertyFileSnitch
+    networks:
+      - backend
+    healthcheck:
+      test: ['CMD', 'cqlsh', '-e', 'describe keyspaces']
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+networks:
+  backend:
+
+volumes:
+  mongo_data:
+  neo4j_data:
+  neo4j_logs:
+  redis_data:
+  cassandra_data:
